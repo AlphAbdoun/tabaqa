@@ -33,7 +33,8 @@ def synthetic_wells(wells: int = 6, samples: int = 600, seed: int = 0) -> pd.Dat
                 rows.append({
                     "WELL": f"W-{w}", "DEPTH_MD": depth, "X_LOC": 1e5 + w, "Y_LOC": 6e6 + w, "Z_LOC": -depth,
                     "GROUP": "GRP A" if depth < 500 + samples * 0.076 else "GRP B",
-                    "CALI": 12 + rng.normal(0, 0.3), "RMED": 10 ** rng.normal(0.3, 0.2), "RDEP": 10 ** rng.normal(0.4, 0.2),
+                    "CALI": 12 + rng.normal(0, 0.3),
+                    "RMED": 10 ** rng.normal(0.3, 0.2), "RDEP": 10 ** rng.normal(0.4, 0.2),
                     "RHOB": rhob + rng.normal(0, 0.03), "GR": gain * (gr + rng.normal(0, 6)),
                     "NPHI": nphi + rng.normal(0, 0.02), "PEF": pef + rng.normal(0, 0.2), "DTC": dtc + rng.normal(0, 3),
                     "SP": rng.normal(0, 5), "BS": 12.25, "DRHO": rng.normal(0, 0.01), "ROP": rng.uniform(10, 40),
