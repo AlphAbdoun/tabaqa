@@ -59,3 +59,18 @@ def test_cli_trains_and_scores(tmp_path, penalty, capsys):
     line = json.loads(capsys.readouterr().out)
     assert {"cross_validation", "leaderboard", "hidden"} <= set(line)
     assert (tmp_path / "model" / "model.joblib").exists()
+
+
+def test_cli_trains_the_sequence_model(tmp_path, penalty, capsys):
+    train = synthetic_wells(wells=8, seed=6)
+    test = synthetic_wells(wells=2, seed=7).assign(WELL=lambda f: "T" + f.WELL)
+    train.to_csv(tmp_path / "train.csv", sep=";", index=False)
+    test.drop(columns=[LABEL]).to_csv(tmp_path / "leaderboard_test_features.csv", sep=";", index=False)
+    test[["WELL", "DEPTH_MD", LABEL]].to_csv(tmp_path / "leaderboard_test_target.csv", sep=";", index=False)
+    test.to_csv(tmp_path / "hidden_test.csv", sep=";", index=False)
+    np.save(tmp_path / "penalty_matrix.npy", penalty)
+    args = ["train-sequence", "--data", str(tmp_path), "--steps", "40", "--held-wells", "2",
+            "--save-model", str(tmp_path / "seq"), "--runs", str(tmp_path / "runs")]  # fmt: skip
+    assert main(args) == 0
+    assert set(json.loads(capsys.readouterr().out)) == {"saved", "leaderboard", "hidden"}
+    assert (tmp_path / "seq" / "weights.pt").exists()

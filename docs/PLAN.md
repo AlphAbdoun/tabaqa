@@ -12,7 +12,8 @@ Tabaqa predicts the lithology (sandstone, shale, limestone and nine other classe
 ## Day 2: depth-aware models
 - Sequence model over depth windows (1D convolutions and a bidirectional GRU) with class weighting.
 - Training with random curve dropout so a well that lacks a curve still gets good predictions.
-- Probability calibration and a confidence per depth.
+- Penalty-aware loss, temperature scaling for a calibrated confidence per depth.
+- Ensemble with boosting that falls back to the sequence model when key curves are missing.
 
 ## Day 3: service
 - LAS file reader with curve aliases and unit checks.

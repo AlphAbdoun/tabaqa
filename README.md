@@ -5,9 +5,10 @@ Lithology prediction from well logs, with a confidence at every depth. Trained a
 Work in progress, built in four steps: see [docs/PLAN.md](docs/PLAN.md). Results so far are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ```bash
-pip install -e ".[dev]"
+pip install -e ".[dev,deep]"
 tabaqa fetch --data data
 tabaqa train --data data --save-model models/gbm
+tabaqa train-sequence --data data --save-model models/sequence
 pytest
 ```
 

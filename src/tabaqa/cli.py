@@ -1,4 +1,4 @@
-"""tabaqa fetch | train"""
+"""tabaqa fetch | train | train-sequence"""
 
 from __future__ import annotations
 
@@ -27,6 +27,14 @@ def build_parser() -> argparse.ArgumentParser:
     train.add_argument("--max-iter", type=int, default=300)
     train.add_argument("--runs", type=Path, default=Path("runs"))
     train.add_argument("--save-model", type=Path)
+    seq = commands.add_parser("train-sequence", help="train the depth-aware model and calibrate its confidence")
+    seq.add_argument("--data", type=Path, default=Path("data"))
+    seq.add_argument("--steps", type=int, default=4000)
+    seq.add_argument(
+        "--held-wells", type=int, default=10, help="training wells kept for early stopping and calibration"
+    )
+    seq.add_argument("--save-model", type=Path, default=Path("models/sequence"))
+    seq.add_argument("--runs", type=Path, default=Path("runs"))
     return parser
 
 
@@ -34,6 +42,13 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "fetch":
         print(f"ok {fetch(args.data)}")
+        return 0
+    if args.command == "train-sequence":
+        from tabaqa.experiment import run_sequence
+
+        record = run_sequence(args.data, args.save_model, steps=args.steps, held_wells=args.held_wells)
+        path = save(record, args.runs, name="sequence")
+        print(json.dumps({"saved": str(path), **{k: record[k]["penalty_score"] for k in ("leaderboard", "hidden")}}))
         return 0
     config = RunConfig(
         use_groups=not args.no_groups, use_depth=not args.no_depth,

@@ -27,3 +27,45 @@ tabaqa fetch --data data
 tabaqa train --data data --save-model models/gbm
 tabaqa train --data data --no-groups --no-cv --save-model models/gbm_logs_only
 ```
+
+## Day 2: depth-aware model and missing curves
+
+The sequence model reads 13 curves and their missing flags as a sequence along depth: five dilated residual convolutions (about 18 m of context), then a bidirectional GRU over the interval. Training uses random 39 m intervals, blanks each curve except gamma ray for a whole interval with probability 0.2, and adds the expected penalty under the predicted distribution to the cross-entropy, so the loss weighs mistakes the way the score does. Ten training wells are held out: five stop training early, five fit a temperature that calibrates the confidence. No stratigraphic column is used.
+
+### Logs only
+
+| Model | Leaderboard score | Hidden score | Hidden accuracy | Hidden calibration error |
+|---|---|---|---|---|
+| Gradient boosting | -0.559 | -0.727 | 0.737 | 0.123 |
+| Sequence model | -0.524 | -0.607 | 0.762 | 0.045 |
+| Average of the two | -0.511 | -0.564 | 0.781 | 0.044 |
+| Per-well ensemble | -0.531 | -0.553 | 0.784 | 0.028 |
+| Reference: boosting with stratigraphic group (day 1) | -0.526 | -0.516 | 0.789 | |
+
+- **The sequence model closes most of the gap left by the missing stratigraphy.** On the hidden wells it improves the logs-only score from -0.727 to -0.607, and combined with boosting to -0.553, against -0.516 for boosting that is given the stratigraphic group.
+- **Confidence means what it says.** Calibration error (the gap between stated confidence and observed accuracy) falls from 0.120 before temperature scaling to 0.045 after, and to 0.028 for the ensemble. Boosting alone is over-confident at 0.123.
+- The per-well ensemble averages the two models in wells that have density, neutron and sonic over most of their depth (8 of 10 wells in each test set) and uses the sequence model alone elsewhere.
+
+### Hidden test wells with curves removed
+
+Each curve is deleted from all ten hidden wells before prediction.
+
+| Curves removed | Gradient boosting | Sequence model | Average |
+|---|---|---|---|
+| none | -0.727 | -0.607 | -0.564 |
+| NPHI | -0.848 | -0.702 | -0.681 |
+| PEF | -0.734 | -0.587 | -0.564 |
+| DTC | -0.822 | -0.598 | -0.749 |
+| RHOB and NPHI | -0.895 | -0.697 | -0.707 |
+| PEF, DTC and NPHI | -0.979 | -0.730 | -0.884 |
+
+Curve dropout during training is what keeps the sequence model within about 0.1 of its full-curve score while boosting loses up to 0.25. Plain averaging inherits boosting's losses, which is why the ensemble switches to the sequence model when a key curve is missing; with DTC or three curves removed it scores the same as the sequence model alone.
+
+Reproduce:
+
+```bash
+tabaqa train --data data --no-groups --no-cv --save-model models/gbm_logs_only
+tabaqa train-sequence --data data --save-model models/sequence
+```
+
+Training the sequence model takes about 15 minutes on 4 CPU cores.
