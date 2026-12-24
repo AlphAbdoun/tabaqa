@@ -25,3 +25,18 @@ def report(true: np.ndarray, pred: np.ndarray, penalty: np.ndarray) -> dict:
         "f1_by_class": {NAMES[i]: round(float(per_class[i]), 3) for i in classes if present[i]},
         "confusion": confusion_matrix(true, pred, labels=classes).tolist(),
     }
+
+
+def calibration_error(proba: np.ndarray, true: np.ndarray, bins: int = 15) -> float:
+    """Expected calibration error: the gap between stated confidence and observed accuracy,
+    averaged over confidence bins weighted by how many samples fall in each."""
+    confidence = proba.max(axis=1)
+    correct = proba.argmax(axis=1) == true
+    edges = np.linspace(0, 1, bins + 1)
+    which = np.clip(np.digitize(confidence, edges[1:-1]), 0, bins - 1)
+    gap = 0.0
+    for b in range(bins):
+        inside = which == b
+        if inside.any():
+            gap += inside.mean() * abs(correct[inside].mean() - confidence[inside].mean())
+    return float(gap)
