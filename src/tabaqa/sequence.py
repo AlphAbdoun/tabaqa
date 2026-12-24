@@ -233,7 +233,7 @@ class SequenceModel:
 
     def proba(self, frame: pd.DataFrame) -> pd.DataFrame:
         logits = self.logits(frame)
-        scaled = torch.softmax(torch.from_numpy(logits.to_numpy()) / self.temperature, dim=1).numpy()
+        scaled = torch.softmax(torch.tensor(logits.to_numpy()) / self.temperature, dim=1).numpy()
         return pd.DataFrame(scaled, index=logits.index, columns=logits.columns)
 
     def predict(self, frame: pd.DataFrame) -> np.ndarray:
@@ -242,7 +242,7 @@ class SequenceModel:
     def calibrate(self, frame: pd.DataFrame, target: np.ndarray) -> float:
         """Temperature scaling on wells the model did not train on: one scalar that makes the
         stated confidence match how often the model is right, without changing any prediction."""
-        logits = torch.from_numpy(self.logits(frame).to_numpy())
+        logits = torch.tensor(self.logits(frame).to_numpy())
         y = torch.from_numpy(np.asarray(target, dtype=np.int64))
         log_t = torch.zeros(1, requires_grad=True)
         optimiser = torch.optim.LBFGS([log_t], lr=0.1, max_iter=100)
