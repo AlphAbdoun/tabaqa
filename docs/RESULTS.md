@@ -69,3 +69,38 @@ tabaqa train-sequence --data data --save-model models/sequence
 ```
 
 Training the sequence model takes about 15 minutes on 4 CPU cores.
+
+## Day 3: predicting from LAS files
+
+The day 2 ensemble chose a model for a whole well. It now chooses per sample: the two models are averaged wherever density, neutron and sonic all have a reading, and the sequence model is used alone elsewhere. Partly logged wells keep the gain of averaging over the logged interval.
+
+| Ensemble | Leaderboard | Hidden test | Hidden accuracy | Calibration error |
+|---|---|---|---|---|
+| Per well (day 2) | -0.531 | -0.553 | 0.784 | 0.028 |
+| Per sample | -0.516 | -0.548 | 0.784 | 0.028 |
+
+### The hidden test wells, read from their original LAS files
+
+Each well goes through the full service path: LAS reader, unit checks, resampling, prediction, and comparison with the labels stored in the file.
+
+| Well | Labelled samples | Accuracy | Penalty score | Seconds |
+|---|---|---|---|---|
+| 15/9-23 | 11,063 | 0.804 | -0.439 | 1.9 |
+| 16/2-7 | 11,683 | 0.814 | -0.478 | 1.3 |
+| 16/7-6 | 10,222 | 0.734 | -0.534 | 1.4 |
+| 17/4-1 | 17,271 | 0.724 | -0.815 | 2.1 |
+| 25/10-9 | 10,788 | 0.752 | -0.731 | 1.7 |
+| 31/2-10 | 9,033 | 0.909 | -0.256 | 1.0 |
+| 31/2-21 S | 7,840 | 0.672 | -0.811 | 2.0 |
+| 34/3-2 S | 12,229 | 0.898 | -0.263 | 2.3 |
+| 35/11-5 | 21,770 | 0.707 | -0.689 | 2.0 |
+| 35/9-7 | 10,677 | 0.806 | -0.494 | 1.7 |
+| **All, weighted by samples** | 122,576 | **0.775** | **-0.571** | |
+
+On the labelled depths the LAS curves match the competition tables exactly. The score differs from the -0.548 above because a LAS file holds the whole logged well, often from near the sea floor, while the tables keep only the labelled interval. Per-well normalisation of gamma ray and the sequence model's context therefore see more of the well. Reading vertical depth from the file matters: without it the weighted score was -0.621.
+
+Reproduce one well:
+
+```bash
+tabaqa predict 31_2-10.las --models models
+```

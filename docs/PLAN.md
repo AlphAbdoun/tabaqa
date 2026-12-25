@@ -15,7 +15,7 @@ Tabaqa predicts the lithology (sandstone, shale, limestone and nine other classe
 - Penalty-aware loss, temperature scaling for a calibrated confidence per depth.
 - Ensemble with boosting that falls back to the sequence model when key curves are missing.
 
-## Day 3: service
+## Day 3: service (done)
 - LAS file reader with curve aliases and unit checks.
 - FastAPI service: upload a LAS file, get the lithology column with probabilities, as JSON, CSV or a new LAS file.
 
