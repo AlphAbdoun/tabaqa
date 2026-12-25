@@ -25,8 +25,11 @@ ALIASES: dict[str, tuple[str, ...]] = {
     "BS": ("BS", "BIT"),
     "DRHO": ("DRHO", "DCOR", "HDRA", "DRH"),
     "ROP": ("ROP", "ROP5"),
+    "Z_LOC": ("Z_LOC",),
     LABEL: (LABEL,),
 }
+# Vertical depth below sea level, when the file gives it under another name: Z_LOC is its negative.
+VERTICAL = ("TVDSS", "TVD_SS", "TVDSD")
 TARGET_STEP = 0.152
 FEET = 0.3048
 MAX_SAMPLES = 400_000
@@ -106,6 +109,14 @@ def read_las(source: bytes | str) -> WellLog:
     for curve, mnemonic in found.items():
         values = pd.Series(np.asarray(las[mnemonic], dtype=np.float64))
         frame[curve] = values if curve == LABEL else _convert(curve, values, units.get(mnemonic, ""), notes)
+    if "Z_LOC" not in found:
+        upper = {m.upper(): m for m in mnemonics}
+        vertical = next((upper[v] for v in VERTICAL if v in upper), None)
+        if vertical is not None:
+            frame["Z_LOC"] = -np.asarray(las[vertical], dtype=np.float64)
+            found["Z_LOC"] = vertical
+        else:
+            notes.append("no vertical depth in the file; models use measured depth only")
     frame = frame.dropna(subset=["DEPTH_MD"]).sort_values("DEPTH_MD").drop_duplicates("DEPTH_MD")
     frame = _resample(frame, notes)
     frame.insert(0, "WELL", name)
