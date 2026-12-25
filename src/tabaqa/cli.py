@@ -1,4 +1,4 @@
-"""tabaqa fetch | train | train-sequence"""
+"""tabaqa fetch | train | train-sequence | predict | serve"""
 
 from __future__ import annotations
 
@@ -35,6 +35,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     seq.add_argument("--save-model", type=Path, default=Path("models/sequence"))
     seq.add_argument("--runs", type=Path, default=Path("runs"))
+    pred = commands.add_parser("predict", help="predict the lithology of a LAS file")
+    pred.add_argument("las", type=Path)
+    pred.add_argument("--models", type=Path, default=Path("models"))
+    pred.add_argument("--model", choices=["ensemble", "sequence", "boosting"], default="ensemble")
+    pred.add_argument("--out", type=Path, help="CSV or LAS file to write; prints intervals when left out")
+
+    serve = commands.add_parser("serve", help="run the HTTP service")
+    serve.add_argument("--models", type=Path, default=Path("models"))
+    serve.add_argument("--host", default="127.0.0.1")
+    serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--cors", default="", help="comma-separated origins allowed to call the service")
     return parser
 
 
@@ -42,6 +53,34 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "fetch":
         print(f"ok {fetch(args.data)}")
+        return 0
+    if args.command == "predict":
+        from tabaqa.las import read_las, write_las
+        from tabaqa.predictor import Predictor, intervals
+
+        log = read_las(args.las.read_bytes())
+        predictor = Predictor.load(args.models)
+        predictions = predictor.predict(log, args.model)
+        for note in log.notes:
+            print(f"note: {note}")
+        if args.out is None:
+            for row in intervals(predictions):
+                print(f"{row['top']:>9.2f} {row['base']:>9.2f}  {row['lithology']:<16} {row['confidence']:.2f}")
+        elif args.out.suffix.lower() == ".las":
+            args.out.write_text(write_las(log, predictions))
+        else:
+            predictions.to_csv(args.out, index=False)
+        if (comparison := predictor.compare(log, predictions)) is not None:
+            print(json.dumps({"compared_with_file_labels": comparison}))
+        return 0
+    if args.command == "serve":
+        import uvicorn
+
+        from tabaqa.api import create_app
+        from tabaqa.predictor import Predictor
+
+        origins = [o for o in args.cors.split(",") if o]
+        uvicorn.run(create_app(Predictor.load(args.models), cors=origins), host=args.host, port=args.port)
         return 0
     if args.command == "train-sequence":
         from tabaqa.experiment import run_sequence

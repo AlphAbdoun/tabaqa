@@ -105,6 +105,7 @@ def run_sequence(root: Path, model_dir: Path, steps: int = 4000, held_wells: int
         record[name]["calibration_error"] = round(calibration_error(proba, labels(frame)), 4)
     record["history"] = model.history
     model.save(model_dir)
+    np.save(model_dir.parent / "penalty_matrix.npy", penalty)
     record["seconds"] = round(time.perf_counter() - started, 1)
     record["finished"] = datetime.now(UTC).isoformat(timespec="seconds")
     return record
