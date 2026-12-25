@@ -1,4 +1,4 @@
-"""Both models together: averaged when a well has its main curves, the sequence model alone when not."""
+"""Both models together: averaged where the main curves were logged, the sequence model alone elsewhere."""
 
 from __future__ import annotations
 
@@ -10,8 +10,8 @@ import pandas as pd
 from tabaqa.model import LithologyModel
 from tabaqa.sequence import SequenceModel
 
-# Boosting leans on these curves; with any of them mostly absent, its errors outweigh the gain
-# of averaging, while the sequence model was trained to work without them.
+# Boosting leans on these curves; where any of them is absent its errors outweigh the gain of
+# averaging, while the sequence model was trained to work without them.
 KEY_CURVES = ("RHOB", "NPHI", "DTC")
 
 
@@ -20,19 +20,15 @@ class Ensemble:
     boosting: LithologyModel
     sequence: SequenceModel
     weight: float = 0.5
-    coverage: float = 0.5
 
-    def complete_wells(self, frame: pd.DataFrame) -> set[str]:
-        present = (
-            frame.reindex(columns=["WELL", *KEY_CURVES])
-            .groupby("WELL")[list(KEY_CURVES)]
-            .apply(lambda well: well.notna().mean())
-        )
-        return set(present.index[(present >= self.coverage).all(axis=1)])
+    @staticmethod
+    def complete(frame: pd.DataFrame) -> np.ndarray:
+        """Samples where every key curve has a reading."""
+        return frame.reindex(columns=list(KEY_CURVES)).notna().all(axis=1).to_numpy()
 
     def proba(self, frame: pd.DataFrame) -> pd.DataFrame:
         sequence = self.sequence.proba(frame)
-        complete = frame["WELL"].isin(self.complete_wells(frame)).to_numpy()
+        complete = self.complete(frame)
         if not complete.any():
             return sequence
         boosting = self.boosting.proba(frame)
