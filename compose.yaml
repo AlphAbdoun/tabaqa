@@ -1,0 +1,30 @@
+# docker compose up: fetches FORCE 2020, trains both models on first start, serves them and
+# opens the viewer on http://localhost:8080. Training takes about 20 minutes on 4 CPU cores.
+services:
+  train:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    user: root
+    command: >
+      sh -c "tabaqa fetch --data /data &&
+             (test -f /models/gbm_logs_only/model.joblib ||
+              tabaqa train --data /data --no-groups --no-cv --save-model /models/gbm_logs_only --runs /models/runs) &&
+             (test -f /models/sequence/weights.pt ||
+              tabaqa train-sequence --data /data --save-model /models/sequence --runs /models/runs)"
+    volumes: [data:/data, models:/models]
+
+  api:
+    build: { context: ., dockerfile: docker/api.Dockerfile }
+    volumes: [models:/models:ro]
+    ports: ["8000:8000"]
+    depends_on:
+      train: { condition: service_completed_successfully }
+
+  viewer:
+    build: { context: ., dockerfile: docker/viewer.Dockerfile }
+    ports: ["8080:80"]
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  data:
+  models:
