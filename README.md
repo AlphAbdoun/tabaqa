@@ -8,7 +8,7 @@ Trained and scored on the FORCE 2020 lithofacies data: 98 training wells and 20 
 
 ## Results
 
-On the ten hidden test wells, read straight from their original LAS files with no stratigraphic column, Tabaqa labels **77.5%** of samples correctly with a penalty score of **-0.571**, in 1 to 2 seconds a well. The stated confidence is calibrated: its gap to the observed accuracy is under 3 points.
+On the ten hidden test wells, read straight from their original LAS files with no stratigraphic column, Tabaqa labels **77.5%** of samples correctly with a penalty score of **-0.571**, in 1 to 2 seconds a well. The stated confidence is calibrated: on those wells it is within 3 points of the observed accuracy.
 
 | Model, logs only | Leaderboard | Hidden test |
 |---|---|---|
