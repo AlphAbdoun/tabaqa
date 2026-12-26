@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 from typing import Annotated
 
+import pandas as pd
 from fastapi import FastAPI, File, HTTPException, Query, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
@@ -67,23 +68,24 @@ def create_app(predictor: Predictor, cors: list[str] | None = None) -> FastAPI:
             "intervals": intervals(predictions),
             "depth": predictions["depth"].round(3).tolist(),
             "class": predictions["class"].tolist(),
-            "confidence": predictions["confidence"].tolist(),
+            "confidence": predictions["confidence"].round(4).tolist(),
             "comparison": predictor.compare(log, predictions),
         }
         if curves:
-            body["curves"] = {
-                c: log.frame[c].round(4).where(log.frame[c].notna(), None).tolist()
-                for c in LOG_CURVES
-                if c in log.frame
-            }
+            body["curves"] = {c: _values(log.frame[c].round(4)) for c in LOG_CURVES if c in log.frame}
             if log.has_labels:
-                labelled = log.frame["FORCE_2020_LITHOFACIES_LITHOLOGY"]
-                body["labels"] = labelled.where(labelled.notna(), None).tolist()
+                body["labels"] = _values(log.frame["FORCE_2020_LITHOFACIES_LITHOLOGY"], integer=True)
         if probabilities:
-            body["probabilities"] = predictions[list(NAMES)].to_numpy().tolist()
+            body["probabilities"] = predictions[list(NAMES)].to_numpy().round(4).tolist()
         return body
 
     return app
+
+
+def _values(series: pd.Series, *, integer: bool = False) -> list:
+    """JSON has no NaN: missing readings go out as null."""
+    cast = int if integer else float
+    return [None if pd.isna(v) else cast(v) for v in series.to_numpy()]
 
 
 def app_from_env() -> FastAPI:

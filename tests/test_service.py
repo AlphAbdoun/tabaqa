@@ -100,13 +100,16 @@ def test_intervals_merge_thin_stringers():
 
 
 def test_predict_returns_intervals_curves_and_comparison(client, well):
-    response = client.post("/predict", files={"file": ("well.las", las_text(well))})
+    well.loc[well.index[:40], "NPHI"] = np.nan
+    response = client.post("/predict", params={"probabilities": True}, files={"file": ("well.las", las_text(well))})
     assert response.status_code == 200
     body = response.json()
     assert body["samples"] == len(well) and len(body["class"]) == len(well)
     assert body["comparison"]["accuracy"] > 0.8
     assert {"GR", "RHOB"} <= set(body["curves"]) and len(body["labels"]) == len(well)
     assert body["intervals"][0]["top"] == pytest.approx(well.DEPTH_MD.min(), abs=0.01)
+    assert body["curves"]["NPHI"][:40] == [None] * 40 and isinstance(body["labels"][0], int)
+    assert len(body["probabilities"]) == len(well) and len(body["probabilities"][0]) == 12
 
 
 @pytest.mark.parametrize("model", ["sequence", "boosting"])
