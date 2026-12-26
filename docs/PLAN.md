@@ -19,6 +19,6 @@ Tabaqa predicts the lithology (sandstone, shale, limestone and nine other classe
 - LAS file reader with curve aliases and unit checks.
 - FastAPI service: upload a LAS file, get the lithology column with probabilities, as JSON, CSV or a new LAS file.
 
-## Day 4: viewer and packaging
+## Day 4: viewer and packaging (done)
 - Web well-log viewer: log tracks, predicted lithology column, confidence, comparison with labels when present.
 - Docker Compose, CI, README with results and screenshots.
